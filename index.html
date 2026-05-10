@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>⚔️ FAT BOSS - RPG Déficit Calorique</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a1a;color:#fff;font-family:"Press Start 2P",monospace;min-height:100vh;-webkit-tap-highlight-color:transparent}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+input[type=number]{-moz-appearance:textfield}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a0a1a}::-webkit-scrollbar-thumb{background:#333}
+.app{max-width:480px;margin:0 auto;padding:16px}
+.panel{background:#1a1a2e;border:2px solid #333;padding:16px;margin-bottom:12px}
+.lbl{font-size:8px;color:#adb5bd;display:block;margin-bottom:4px}
+.inp{width:100%;padding:8px 10px;background:#16213e;border:2px solid #333;color:#48bfe3;font-family:inherit;font-size:10px;outline:none}
+.inp-wrap{margin-bottom:12px}
+.btn{padding:10px 20px;border:none;color:#fff;font-family:inherit;font-size:10px;cursor:pointer;letter-spacing:1px;-webkit-user-select:none;user-select:none}
+.btn:disabled{background:#333!important;opacity:.5;cursor:not-allowed}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.sb{background:#1a1a2e;border:2px solid #333;padding:10px;text-align:center}
+.sb-l{font-size:6px;color:#adb5bd;margin-bottom:6px}
+.sb-v{font-size:12px}
+.cr{color:#e94560}.cg{color:#52b788}.cb{color:#48bfe3}.cy{color:#ffd166}.ca{color:#adb5bd}
+.ct{text-align:center}
+.hp-o{width:100%;height:16px;background:#1a1a2e;border:2px solid #333;position:relative;overflow:hidden;margin-bottom:8px}
+.hp-i{height:100%;transition:width .8s ease-out,background .5s;position:relative}
+.hp-s{position:absolute;top:0;left:0;right:0;height:40%;background:rgba(255,255,255,.15)}
+.hp-t{display:flex;justify-content:space-between;font-size:8px;color:#adb5bd;margin-bottom:4px}
+.bw{position:relative;width:120px;height:140px;margin:0 auto}
+.bi{position:absolute;inset:0;transition:filter .1s,transform .1s}
+.bi.hit{filter:brightness(3) hue-rotate(90deg);transform:translateX(4px)}
+.hw{width:60px;height:80px;transition:transform .3s ease-out}
+.hw.atk{transform:translateX(40px);transition:transform .15s ease-in}
+.dn{position:absolute;top:20%;left:50%;transform:translateX(-50%);font-size:16px;text-shadow:2px 2px 0 #000;pointer-events:none;z-index:10;animation:fu 1.5s ease-out forwards}
+@keyframes fu{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-80px)}}
+@keyframes bk{50%{opacity:0}}
+.le{font-size:7px;color:#adb5bd;padding:8px 0;border-bottom:1px solid #222;line-height:2}
+.fr{display:flex;gap:8px}.f1{flex:1}.mb8{margin-bottom:8px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- SETUP SCREEN -->
+<div id="scr-setup" class="hidden">
+  <h1 style="font-size:14px" class="ct cr">⚔️ FAT BOSS</h1>
+  <p style="font-size:8px;margin-bottom:32px" class="ct ca">RPG DÉFICIT CALORIQUE</p>
+  <div class="panel">
+    <div style="font-size:8px;margin-bottom:16px" class="cy">▸ STATS DU HÉROS</div>
+    <div class="g2">
+      <div class="inp-wrap"><label class="lbl">TAILLE CM</label><input class="inp" type="number" id="s-h" value="180"></div>
+      <div class="inp-wrap"><label class="lbl">ÂGE</label><input class="inp" type="number" id="s-a" value="25"></div>
+      <div class="inp-wrap"><label class="lbl">POIDS KG</label><input class="inp" type="number" id="s-w" value="85" step="0.1"></div>
+      <div class="inp-wrap"><label class="lbl">MASSE GRASSE %</label><input class="inp" type="number" id="s-bf" value="22"></div>
+    </div>
+    <div class="inp-wrap"><label class="lbl">OBJECTIF MG %</label><input class="inp" type="number" id="s-tbf" value="15"></div>
+  </div>
+  <div id="preview" class="panel hidden" style="font-size:8px;color:#adb5bd;line-height:2.2"></div>
+  <button class="btn" style="width:100%;padding:14px;font-size:12px;background:#e94560" onclick="startGame()">▶ LANCER LE COMBAT</button>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="scr-battle" class="hidden">
+  <div class="panel" style="position:relative">
+    <div class="ct cr" style="font-size:10px;margin-bottom:8px">🔥 FAT BOSS 🔥</div>
+    <div class="hp-t"><span>HP</span><span id="hp-text"></span></div>
+    <div class="hp-o"><div class="hp-i" id="hp-bar"><div class="hp-s"></div></div></div>
+    <div style="position:relative;min-height:140px">
+      <div id="dmg-container"></div>
+      <div class="bw"><div class="bi" id="boss-inner">
+        <svg viewBox="0 0 30 35" width="120" height="140" style="image-rendering:pixelated">
+          <rect x="8" y="10" width="14" height="16" fill="#e94560"/>
+          <rect x="6" y="12" width="18" height="12" fill="#e94560"/>
+          <rect x="5" y="14" width="20" height="8" fill="#c73e54"/>
+          <rect x="10" y="15" width="3" height="3" fill="#ffd166" id="eye-l"/>
+          <rect x="17" y="15" width="3" height="3" fill="#ffd166" id="eye-r"/>
+          <rect x="11" y="16" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="18" y="16" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="12" y="20" width="6" height="1" fill="#1a1a2e"/>
+          <rect x="11" y="21" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="18" y="21" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="9" y="9" width="2" height="3" fill="#ffd166"/>
+          <rect x="19" y="9" width="2" height="3" fill="#ffd166"/>
+          <rect x="13" y="7" width="4" height="4" fill="#ffd166"/>
+          <rect x="14" y="6" width="2" height="2" fill="#e94560"/>
+          <rect x="3" y="15" width="3" height="6" fill="#c73e54"/>
+          <rect x="24" y="15" width="3" height="6" fill="#c73e54"/>
+          <rect x="9" y="26" width="4" height="3" fill="#c73e54"/>
+          <rect x="17" y="26" width="4" height="3" fill="#c73e54"/>
+          <rect x="14" y="13" width="1" height="4" fill="#1a1a2e" opacity="0" id="crack1"/>
+          <rect x="8" y="16" width="1" height="3" fill="#1a1a2e" opacity="0" id="crack2a"/>
+          <rect x="20" y="14" width="2" height="1" fill="#1a1a2e" opacity="0" id="crack2b"/>
+          <rect x="12" y="12" width="3" height="1" fill="#1a1a2e" opacity="0" id="crack3a"/>
+          <rect x="16" y="18" width="2" height="2" fill="#1a1a2e" opacity="0" id="crack3b"/>
+        </svg>
+      </div></div>
+    </div>
+    <div id="victory" class="ct hidden" style="margin-top:12px;font-size:14px;color:#52b788;animation:bk .5s infinite">★ VICTOIRE ★</div>
+  </div>
+
+  <div class="g3">
+    <div class="sb"><div class="sb-l">DPS MOY.</div><div class="sb-v cg" id="st-dps">0</div></div>
+    <div class="sb"><div class="sb-l">JOURS RESTANTS</div><div class="sb-v cy" id="st-days">∞</div></div>
+    <div class="sb"><div class="sb-l">RESTANT</div><div class="sb-v cr" id="st-rem">0</div></div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;align-items:flex-end;gap:16px;margin-bottom:16px">
+      <div class="hw" id="hero">
+        <svg viewBox="0 0 15 20" width="60" height="80" style="image-rendering:pixelated">
+          <rect x="5" y="1" width="5" height="5" fill="#ffd166"/>
+          <rect x="6" y="3" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="8" y="3" width="1" height="1" fill="#1a1a2e"/>
+          <rect x="4" y="6" width="7" height="6" fill="#48bfe3"/>
+          <rect x="2" y="7" width="2" height="4" fill="#ffd166"/>
+          <rect x="11" y="6" width="3" height="2" fill="#ffd166"/>
+          <rect x="12" y="2" width="1" height="6" fill="#adb5bd"/>
+          <rect x="11" y="4" width="3" height="1" fill="#6c757d"/>
+          <rect x="12" y="1" width="1" height="1" fill="#fff"/>
+          <rect x="5" y="12" width="2" height="4" fill="#1a1a2e"/>
+          <rect x="8" y="12" width="2" height="4" fill="#1a1a2e"/>
+          <rect x="4" y="16" width="3" height="2" fill="#6c757d"/>
+          <rect x="8" y="16" width="3" height="2" fill="#6c757d"/>
+        </svg>
+      </div>
+      <div class="f1">
+        <div class="cy" style="font-size:8px;margin-bottom:8px">▸ COMBAT DU JOUR</div>
+        <div class="ca" style="font-size:7px">POIDS: <span class="cb" id="b-wt"></span> BMR×1.2: <span class="cb" id="b-tdee"></span></div>
+      </div>
+    </div>
+    <div class="g2 mb8">
+      <div class="inp-wrap"><label class="lbl">POIDS KG</label><input class="inp" type="number" id="d-w" step="0.1"></div>
+      <div class="inp-wrap"><label class="lbl">APPORT KCAL</label><input class="inp" type="number" id="d-i" placeholder="1800"></div>
+    </div>
+    <div class="inp-wrap"><label class="lbl">DÉPENSE EXERCICE (MONTRE RAW)</label><input class="inp" type="number" id="d-e" placeholder="0"></div>
+    <div id="calc-preview" class="hidden" style="font-size:7px;color:#adb5bd;margin-bottom:10px;line-height:2"></div>
+    <button class="btn" id="btn-atk" style="width:100%;padding:12px;font-size:11px;background:#52b788" disabled onclick="attack()">⚔️ ATTAQUER</button>
+  </div>
+
+  <div class="fr" style="margin-bottom:12px">
+    <button class="btn f1" style="background:#16213e;border:2px solid #333;font-size:8px" id="btn-log" onclick="toggleLog()">▸ JOURNAL (0)</button>
+    <button class="btn" style="background:#16213e;border:2px solid #333;font-size:8px" onclick="resetGame()">RÉINIT.</button>
+  </div>
+  <div id="log-panel" class="panel hidden" style="max-height:300px;overflow-y:auto"></div>
+</div>
+
+</div>
+
+<script>
+const K='fat-boss-fr';
+let G=null;
+
+function bmr(w,h,a){return 10*w+6.25*h-5*a+5}
+function defCalc(w,bf,tbf,fr=.75){
+  const x=(w*bf-tbf*w)/(fr-tbf);
+  return{total:fr*x*7700+(1-fr)*x*1800,tw:w-x};
+}
+function save(){try{localStorage.setItem(K,JSON.stringify(G))}catch{}}
+function load(){try{const d=localStorage.getItem(K);return d?JSON.parse(d):null}catch{return null}}
+
+function showScreen(id){
+  document.getElementById('scr-setup').classList.add('hidden');
+  document.getElementById('scr-battle').classList.add('hidden');
+  document.getElementById('scr-'+id).classList.remove('hidden');
+}
+
+function updatePreview(){
+  const h=+document.getElementById('s-h').value,a=+document.getElementById('s-a').value,
+        w=+document.getElementById('s-w').value,bf=+document.getElementById('s-bf').value,
+        tbf=+document.getElementById('s-tbf').value;
+  const el=document.getElementById('preview');
+  if(!w||!bf||!tbf){el.classList.add('hidden');return;}
+  const b=Math.round(bmr(w,h,a)),d=defCalc(w,bf/100,tbf/100);
+  el.classList.remove('hidden');
+  el.innerHTML=`<span class="cy">▸ APERÇU DU BOSS</span><br>BMR: <span class="cb">${b} kcal</span><br>PV DU BOSS: <span class="cr">${Math.round(d.total).toLocaleString()} kcal</span><br>OBJECTIF: <span class="cg">${d.tw.toFixed(1)} kg</span>`;
+}
+document.querySelectorAll('#scr-setup .inp').forEach(el=>el.addEventListener('input',updatePreview));
+
+function startGame(){
+  const h=+document.getElementById('s-h').value,a=+document.getElementById('s-a').value,
+        w=+document.getElementById('s-w').value,bf=+document.getElementById('s-bf').value/100,
+        tbf=+document.getElementById('s-tbf').value/100;
+  if(!w||!h||!a||!bf||!tbf)return;
+  const d=defCalc(w,bf,tbf),b=bmr(w,h,a);
+  G={h,a,sw:w,sbf:bf,tbf,tw:Math.round(d.tw*10)/10,
+    maxHP:Math.round(d.total),hp:Math.round(d.total),
+    cw:w,bmr:Math.round(b),log:[]};
+  save();showScreen('battle');updateBattle();
+}
+
+function updateBattle(){
+  if(!G)return;
+  const pct=Math.max(0,G.hp/G.maxHP);
+  const col=pct>.5?'#e94560':pct>.25?'#ffd166':'#52b788';
+  document.getElementById('hp-text').textContent=Math.round(G.hp).toLocaleString()+' / '+Math.round(G.maxHP).toLocaleString();
+  const bar=document.getElementById('hp-bar');
+  bar.style.width=(pct*100)+'%';bar.style.background=col;
+
+  document.getElementById('crack1').setAttribute('opacity',pct<.7?'.5':'0');
+  document.getElementById('crack2a').setAttribute('opacity',pct<.4?'.5':'0');
+  document.getElementById('crack2b').setAttribute('opacity',pct<.4?'.5':'0');
+  document.getElementById('crack3a').setAttribute('opacity',pct<.15?'.7':'0');
+  document.getElementById('crack3b').setAttribute('opacity',pct<.15?'.5':'0');
+
+  document.getElementById('victory').classList.toggle('hidden',G.hp>0);
+
+  const avg=G.log.length?Math.round(G.log.reduce((s,l)=>s+l.def,0)/G.log.length):0;
+  const days=avg>0?Math.round(G.hp/avg):'∞';
+  document.getElementById('st-dps').textContent=avg;
+  document.getElementById('st-days').textContent=days;
+  document.getElementById('st-rem').textContent=Math.round(G.hp).toLocaleString();
+
+  document.getElementById('b-wt').textContent=G.cw+' kg';
+  document.getElementById('b-tdee').textContent=Math.round(G.bmr*1.2);
+  document.getElementById('d-w').placeholder=G.cw;
+  document.getElementById('btn-log').textContent=(logOpen?'▾ MASQUER':'▸ JOURNAL')+' ('+G.log.length+')';
+}
+
+document.getElementById('d-i').addEventListener('input',updateCalcPreview);
+document.getElementById('d-e').addEventListener('input',updateCalcPreview);
+document.getElementById('d-w').addEventListener('input',function(){
+  const v=parseFloat(this.value);
+  if(v&&G){G.cw=v;G.bmr=Math.round(bmr(v,G.h,G.a));save();updateBattle();}
+  updateCalcPreview();
+});
+
+function updateCalcPreview(){
+  if(!G)return;
+  const intake=document.getElementById('d-i').value;
+  const exercise=parseFloat(document.getElementById('d-e').value)||0;
+  const el=document.getElementById('calc-preview');
+  const btn=document.getElementById('btn-atk');
+  if(!intake){el.classList.add('hidden');btn.disabled=true;return;}
+  btn.disabled=false;
+  const tdee=Math.round(G.bmr*1.2),exAdj=Math.round(exercise*.85),
+        total=tdee+exAdj,def=Math.round(total-parseFloat(intake));
+  el.classList.remove('hidden');
+  el.innerHTML='TDEE: '+tdee+' + Exercice: '+exAdj+' = <span class="cb">'+total+'</span><br>DÉFICIT: <span class="cg">'+def+' DMG</span>';
+}
+
+function attack(){
+  if(!G)return;
+  const intake=parseFloat(document.getElementById('d-i').value)||0;
+  const exercise=parseFloat(document.getElementById('d-e').value)||0;
+  const b=bmr(G.cw,G.h,G.a),tdee=b*1.2,exAdj=exercise*.85;
+  const def=Math.round(tdee+exAdj-intake),dmg=Math.max(0,def);
+  const today=new Date().toISOString().split('T')[0];
+
+  const hero=document.getElementById('hero');
+  hero.classList.add('atk');
+  setTimeout(function(){
+    hero.classList.remove('atk');
+    var boss=document.getElementById('boss-inner');
+    boss.classList.add('hit');
+    var dn=document.createElement('div');
+    dn.className='dn';
+    dn.style.color=dmg>0?'#52b788':'#e94560';
+    dn.textContent=dmg>0?'-'+dmg:'+'+Math.abs(dmg);
+    document.getElementById('dmg-container').appendChild(dn);
+    setTimeout(function(){dn.remove()},1500);
+    setTimeout(function(){boss.classList.remove('hit')},200);
+  },200);
+
+  G.hp=Math.max(0,G.hp-dmg);
+  G.bmr=Math.round(b);
+  G.log.push({date:today,w:G.cw,intake:intake,ex:exercise,exAdj:Math.round(exAdj),tdee:Math.round(tdee),def:def,rem:G.hp});
+  save();
+
+  document.getElementById('d-w').value='';
+  document.getElementById('d-i').value='';
+  document.getElementById('d-e').value='';
+  document.getElementById('calc-preview').classList.add('hidden');
+  document.getElementById('btn-atk').disabled=true;
+
+  setTimeout(updateBattle,400);
+  if(logOpen)renderLog();
+}
+
+var logOpen=false;
+function toggleLog(){
+  logOpen=!logOpen;
+  document.getElementById('log-panel').classList.toggle('hidden',!logOpen);
+  document.getElementById('btn-log').textContent=(logOpen?'▾ MASQUER':'▸ JOURNAL')+' ('+(G?G.log.length:0)+')';
+  if(logOpen)renderLog();
+}
+function renderLog(){
+  if(!G)return;
+  var el=document.getElementById('log-panel');
+  if(!G.log.length){el.innerHTML='<div class="ct ca" style="font-size:8px">AUCUNE ENTRÉE</div>';return;}
+  el.innerHTML=[...G.log].reverse().map(function(e){
+    return '<div class="le"><span class="cy">'+e.date+'</span> <span class="cb">'+e.w+'kg</span> IN:'+e.intake+' BURN:'+e.tdee+'+'+e.exAdj+' <span style="color:'+(e.def>0?'#52b788':'#e94560')+'">DMG:'+e.def+'</span> HP:'+e.rem.toLocaleString()+'</div>';
+  }).join('');
+}
+
+function resetGame(){
+  if(!confirm('Réinitialiser ? Toutes les données seront effacées.'))return;
+  localStorage.removeItem(K);G=null;logOpen=false;
+  document.getElementById('log-panel').classList.add('hidden');
+  showScreen('setup');updatePreview();
+}
+
+// Eye blink - minimal, no re-render
+setInterval(function(){
+  var el=document.getElementById('eye-l'),er=document.getElementById('eye-r');
+  if(!el)return;
+  var c=el.getAttribute('fill')==='#fff'?'#ffd166':'#fff';
+  el.setAttribute('fill',c);er.setAttribute('fill',c);
+},800);
+
+// Init
+G=load();
+if(G){showScreen('battle');updateBattle();}
+else{showScreen('setup');updatePreview();}
+</script>
+</body>
+</html>
